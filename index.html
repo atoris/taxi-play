@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#2b2f36" />
+    <meta name="description" data-text-content="app.description" />
+    <link rel="icon" href="data:," />
+    <title>Taxi vs Raiders</title>
+    <!-- Стили подключены здесь, а не из модуля игры: экран загрузки оформлен с первого кадра. -->
+    <script type="module" crossorigin src="./assets/index-BofLsr_P.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/preload-Dp1pzeXC.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-D7gltY1f.css">
+      <link rel="modulepreload" crossorigin href="./assets/babylon-5lRgzZtP.js">
+    <link rel="modulepreload" crossorigin href="./assets/config-CNC8Sjkh.js">
+    <link rel="modulepreload" crossorigin href="./assets/main-DMq_Irk9.js">
+  </head>
+  <body>
+    <main class="game">
+      <canvas id="world" tabindex="0" data-text-aria-label="hud.canvas"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="impact-vignette" id="impact-vignette" aria-hidden="true"></div>
+      <div class="hud" id="hud" hidden>
+        <header class="dispatch">
+          <button class="pause plate" id="pause" type="button" data-text-aria-label="hud.pause" data-text-title="hud.pause.title"><i></i><i></i></button>
+          <section class="objective plate" data-text-aria-label="hud.objective">
+            <span class="route-pin" aria-hidden="true"></span>
+            <div>
+              <span class="label" id="phase"></span>
+              <strong id="goal"></strong>
+              <div class="direction"><span class="course-arrow" id="course-arrow" aria-hidden="true">↑</span><span id="range"></span></div>
+              <p class="ride-info" id="trip-status" hidden><span id="passenger"></span><span id="passenger-time"></span><span id="passenger-perk"></span></p>
+              <p class="story-goal" id="story-goal" hidden></p>
+            </div>
+          </section>
+          <section class="radio plate" id="radio-panel" data-text-aria-label="hud.radio" hidden>
+            <span class="radio-signal" aria-hidden="true"></span>
+            <img class="radio-portrait" id="radio-portrait" alt="">
+            <div><strong class="radio-name" id="radio-name"></strong><p id="radio" role="status"></p></div>
+          </section>
+        </header>
+        <p class="hud-warning plate" id="hud-warning" role="status" hidden></p>
+        <p class="turn-around plate" id="turn-around" role="status" hidden><span aria-hidden="true">↶</span><span data-text="hud.turnAround"></span></p>
+        <section class="intro-hints plate" id="intro-hints" aria-live="polite" hidden><strong id="intro-hints-title"></strong><dl id="intro-hints-list"></dl></section>
+
+        <aside class="telemetry" data-text-aria-label="hud.telemetry">
+          <div class="dashboard">
+            <div class="meter plate" id="fuel-meter">
+              <span class="meter-icon fuel-icon" aria-hidden="true"></span>
+              <div><span class="meter-name" id="fuel-label" data-text="hud.fuel"></span><b id="fuel-value">64%</b><progress id="fuel-bar" max="100" value="64" data-text-aria-label="hud.fuel"></progress></div>
+            </div>
+            <div class="meter plate money-meter" id="money-meter">
+              <span class="meter-icon money-icon" aria-hidden="true">₡</span>
+              <div><span class="meter-name" data-text="hud.money"></span><b id="money-value">0 ₡</b></div>
+              <span class="bonus-chip" id="bonus-chip" data-text-title="hud.bonus.title" hidden><small data-text="hud.bonus"></small><b id="bonus-value">+0 ₡</b></span>
+            </div>
+            <div class="meter plate" id="health-meter">
+              <span class="meter-icon shield-icon" aria-hidden="true"></span>
+              <div><span class="meter-name" id="health-label" data-text="hud.health"></span><b id="health-value">100%</b><progress id="health-bar" max="100" value="100" data-text-aria-label="hud.health.bar"></progress></div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="safe-zone plate" id="safe-zone" hidden><span aria-hidden="true"></span><strong data-text="hud.safeZone"></strong></div>
+        <aside class="enemy-meter plate" id="enemy-meter" data-text-aria-label="hud.enemy" hidden>
+          <div class="enemy-row" id="enemy-row"><div class="enemy-title"><span id="enemy-arrow" class="enemy-arrow" aria-hidden="true">↑</span><strong id="enemy-name"></strong><b id="enemy-value"></b></div>
+          <progress id="enemy-bar" max="110" value="110" data-text-aria-label="hud.enemy.health"></progress></div>
+          <div id="enemy-pack"></div>
+          <small id="enemy-intent"></small>
+          <small id="nearest-shelter" class="nearest-shelter"></small>
+        </aside>
+
+        <div id="pins" aria-hidden="true"></div>
+        <button class="interaction plate" id="interaction" type="button" hidden><kbd>E</kbd><span id="action"></span></button>
+        <div class="toast plate" id="toast" role="status" hidden><strong id="toast-title"></strong><span id="toast-detail"></span></div>
+
+        <nav class="controls" data-text-aria-label="controls.title">
+          <span id="fire-hint"><kbd>F</kbd> <kbd data-text="key.mouseLeft"></kbd> <span data-text="controls.fire.short"></span></span>
+        </nav>
+
+        <section class="speedometer plate" data-text-aria-label="hud.speedometer">
+          <div class="speed"><strong id="speed">00</strong><span data-text="hud.kmh"></span><b class="gear" id="gear" data-text-title="hud.gear">1</b></div>
+          <div class="surface" id="surface"></div>
+        </section>
+        <button class="sound-toggle plate" id="sound-toggle" type="button" aria-pressed="false" data-text-aria-label="hud.mute" data-text-title="hud.sound.off"><span class="speaker" aria-hidden="true"></span></button>
+        <button class="map" id="map-disk" type="button" data-text-aria-label="hud.map.open" data-text-title="hud.map.title">
+          <canvas id="minimap" width="310" height="310" data-text-aria-label="hud.minimap"></canvas>
+          <span class="north" aria-hidden="true" data-text="hud.north"></span>
+        </button>
+      </div>
+
+      <!-- STORY1: пассажир уводит от проложенного маршрута к герою (campaign/ui-detour.ts). -->
+      <dialog id="story-detour" class="menu-dialog story-detour" role="alertdialog" aria-labelledby="story-detour-title" aria-describedby="story-detour-text">
+        <header class="menu-heading"><h2 id="story-detour-title" data-text="campaign.detour.title"></h2></header>
+        <div class="story-detour-body" id="story-detour-text">
+          <img alt="">
+          <div><p class="story-detour-hero"></p><p class="story-detour-ride"></p><p data-text="campaign.detour.back"></p></div>
+        </div>
+        <div class="menu-footer"><button type="button" class="primary" data-detour="take" data-text="campaign.detour.take"></button><button type="button" class="secondary" data-detour="leave" data-text="campaign.detour.leave"></button></div>
+      </dialog>
+      <dialog class="service-dialog panel" id="service-dialog" aria-labelledby="service-title">
+        <header class="panel-header" id="service-header">
+          <div><p class="label" id="service-location"></p><h2 id="service-title"></h2></div>
+          <b class="service-balance" id="service-balance"></b>
+          <button type="button" class="secondary ad-button" id="service-ad-coins"></button>
+          <button type="button" class="secondary" id="service-back" data-text="service.leave"></button>
+          <!-- ACH1: журнал поверх окна посёлка; метка (`data-mark`) и подпись — `journal/ui-marks.ts`. -->
+          <div class="service-journal">
+            <button type="button" class="secondary" id="service-story" data-text-title="journal.tab.story"><svg aria-hidden="true" viewBox="0 0 36 27"><path d="M18 6Q12 2 4 3.5v18Q12 20 18 24q6-4 14-2.5v-18Q24 2 18 6v18"/><path class="marker" d="M8 9.5q3-.5 5.5.5M8 14.5q3-.5 5.5.5"/></svg></button>
+            <button type="button" class="secondary" id="service-medals" data-text-title="journal.tab.medals"><svg aria-hidden="true" viewBox="0 0 36 27"><path d="M11 2l4 8M25 2l-4 8M11 2h14"/><circle class="marker" cx="18" cy="17" r="8"/><path class="fill" stroke="none" d="m18 12 1.5 3.2 3.5.5-2.5 2.4.6 3.5-3.1-1.7-3.1 1.7.6-3.5-2.5-2.4 3.5-.5Z"/></svg></button>
+          </div>
+          <div class="panel-tabs service-sections" id="service-sections" data-text-aria-label="service.sections">
+            <button type="button" id="section-garage" aria-pressed="true" data-text="service.tab.garage"></button>
+            <button type="button" id="section-service" aria-pressed="false" data-text="service.tab.service"></button>
+            <button type="button" id="section-passengers" aria-pressed="false" data-text="service.tab.passengers"></button>
+          </div>
+        </header>
+        <div class="service-body">
+          <div class="service-offers" id="service-offers"></div>
+          <p class="passenger-dialog-note" id="service-passengers-note" hidden data-text="service.passengersNote"></p>
+          <div class="story-next" id="service-story-next" hidden></div>
+          <ul class="passenger-offers" id="service-passengers" hidden></ul>
+          <h3 class="service-shop-heading" id="service-shop-heading" data-text="service.shop"></h3>
+          <div class="equipment" id="equipment">
+            <section class="equipment-list">
+              <!-- UI6: пять вкладок-иконок; рисунки из ../taxi-assets/output/garage-icons/*.svg, цвет через currentColor. -->
+              <div class="panel-tabs garage-tabs" id="part-tabs" data-text-aria-label="garage.categories">
+                <button type="button" id="parts-tab" aria-pressed="true" data-text-aria-label="garage.tab.parts" data-text-title="garage.tab.parts"><svg aria-hidden="true" viewBox="0 0 36 27"><path d="M18 2 29 6v7q0 7-11 12Q7 20 7 13V6Z"/><path class="fill" stroke="none" d="M18 6v15q7-4 7-9V9Z"/></svg></button>
+                <button type="button" id="tech-tab" aria-pressed="false" data-text-aria-label="garage.tab.tech" data-text-title="garage.tab.tech"><svg aria-hidden="true" viewBox="0 0 36 27"><path d="M6 7h6m5 0h13M6 19h13m5 0h6M6 13h16m5 0h3"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="21.5" cy="19" r="2.5"/><circle cx="24.5" cy="13" r="2.5"/></svg></button>
+                <button type="button" id="front-tab" aria-pressed="false" data-text-aria-label="garage.tab.front" data-text-title="garage.tab.front"><svg aria-hidden="true" viewBox="0 0 36 27"><g transform="translate(-1 2) scale(.87)"><path d="M3 19v-6l3-1 4-6h10l4 6 6 1 2 3v3h-3M11 19h10M9 12h12l-3-4h-6Z"/><circle cx="7.5" cy="19" r="2.7"/><circle cx="25" cy="19" r="2.7"/></g><path class="marker" d="M25 8h9m-4-4 4 4-4 4"/></svg></button>
+                <button type="button" id="roof-tab" aria-pressed="false" data-text-aria-label="garage.tab.roof" data-text-title="garage.tab.roof"><svg aria-hidden="true" viewBox="0 0 36 27"><g transform="translate(2 5) scale(.87)"><path d="M3 19v-6l3-1 4-6h10l4 6 6 1 2 3v3h-3M11 19h10M9 12h12l-3-4h-6Z"/><circle cx="7.5" cy="19" r="2.7"/><circle cx="25" cy="19" r="2.7"/></g><path class="marker" d="M10 6q6-7 13 0m-4 0h4V2"/></svg></button>
+                <button type="button" id="rear-tab" aria-pressed="false" data-text-aria-label="garage.tab.rear" data-text-title="garage.tab.rear"><svg aria-hidden="true" viewBox="0 0 36 27"><path class="fill" d="M20 2 9 15h8l-2 10 12-14h-9Z"/></svg></button>
+              </div>
+              <p class="category-title"><strong id="category-name"></strong><small id="category-hint"></small></p>
+              <div id="parts-list" class="parts-list"></div>
+            </section>
+            <div class="equipment-preview">
+              <section class="service-vehicle" id="service-vehicle" aria-labelledby="preview-title">
+                <div class="preview-heading"><span class="label" data-text="garage.taxiModel"></span><h3 id="preview-title"></h3></div>
+                <div class="service-stage">
+                  <canvas id="garage-preview" tabindex="0" data-text-aria-label="garage.preview"></canvas>
+                  <span id="garage-preview-status" role="status" data-text="garage.preview.loading"></span>
+                  <button type="button" class="orbit-button previous" id="preview-left" data-text-aria-label="garage.preview.left">‹</button>
+                  <button type="button" class="orbit-button next" id="preview-right" data-text-aria-label="garage.preview.right">›</button>
+                  <button type="button" class="preview-rotate" id="preview-rotate" aria-pressed="true" data-text="garage.preview.pause"></button>
+                </div>
+              </section>
+              <section class="comparison">
+                <h3 data-text="garage.compare"></h3>
+                <p id="comparison-name"></p>
+                <div id="service-stats"></div>
+                <div id="part-actions">
+                  <button type="button" class="primary part-action" id="part-action"></button>
+                  <span id="part-note" class="offer-note"></span>
+                </div>
+              </section>
+            </div>
+          </div>
+          <p class="service-feedback" id="service-feedback" aria-live="polite" hidden></p>
+        </div>
+      </dialog>
+
+      <dialog class="part-details panel" id="part-details" aria-labelledby="details-title">
+        <header class="panel-header"><h2 id="details-title"></h2><button type="button" class="secondary" id="close-details" data-text-aria-label="tow.close">×</button></header>
+        <div class="details-body">
+          <div><p id="armor-description"></p><p data-text="garage.details.fits"></p></div>
+          <img id="armor-art" data-text-alt="garage.details.art">
+        </div>
+      </dialog>
+
+      <dialog class="menu-dialog panel" id="game-menu" data-text-aria-label="menu.title">
+        <section data-page="start" class="start-content" hidden>
+          <span class="checkers" aria-hidden="true"></span>
+          <h1 lang="en"><span data-text="menu.logo.first"></span><br><em data-text="menu.logo.second"></em></h1>
+          <div class="menu-actions">
+            <button type="button" class="primary" id="start-continue" data-text="menu.continue"></button>
+            <button type="button" class="secondary" id="start-new" data-text="menu.newGame"></button>
+            <button type="button" class="secondary" data-go="journal" data-text="journal.title"></button>
+            <button type="button" class="secondary" data-go="settings" data-text="menu.settings"></button>
+            <button type="button" class="secondary" data-go="controls" data-text="menu.controls"></button>
+          </div>
+        </section>
+        <section data-page="pause" hidden>
+          <header class="menu-heading"><h2 data-text="menu.pause"></h2><button type="button" class="secondary menu-sound" id="pause-sound" aria-pressed="false" data-text-aria-label="hud.mute" data-text-title="hud.sound.off"><span class="speaker" aria-hidden="true"></span></button></header>
+          <div class="menu-actions">
+            <button type="button" class="primary" id="resume" data-text="menu.continue"></button>
+            <button type="button" class="secondary" id="pause-map" data-text="menu.mapAndOrder"></button>
+            <button type="button" class="secondary" data-go="journal" data-text="journal.title"></button>
+            <button type="button" class="secondary" data-go="settings" data-text="menu.settings"></button>
+            <button type="button" class="secondary menu-minor" id="pause-restart" data-text="menu.restart"></button>
+            <button type="button" class="secondary" id="pause-home" data-text="menu.home"></button>
+          </div>
+        </section>
+        <section data-page="settings" hidden>
+          <header class="menu-heading"><button type="button" class="secondary menu-back" data-back data-text-aria-label="menu.back">←</button><h2 data-text="menu.settings"></h2></header>
+          <form id="settings-form">
+            <label class="setting-row" for="language"><span data-text="settings.language"></span> <select id="language"></select></label>
+            <label class="setting-row" for="hud-size"><span data-text="settings.hudSize"></span> <select id="hud-size"><option value="0.85">85%</option><option value="1">100%</option><option value="1.15">115%</option></select></label>
+            <label class="setting-row" for="radio-enabled" hidden><span data-text="settings.radio"></span> <input type="checkbox" id="radio-enabled" checked></label>
+            <label class="setting-row" for="sound-enabled"><span data-text="settings.sound"></span> <input type="checkbox" id="sound-enabled" checked></label>
+            <label class="setting-row" for="volume-master"><span data-text="settings.volume.master"></span> <span class="volume"><input type="range" id="volume-master" min="0" max="100" step="5"><output></output></span></label>
+            <label class="setting-row" for="volume-music"><span data-text="settings.volume.music"></span> <span class="volume"><input type="range" id="volume-music" min="0" max="100" step="5"><output></output></span></label>
+            <label class="setting-row" for="volume-effects"><span data-text="settings.volume.effects"></span> <span class="volume"><input type="range" id="volume-effects" min="0" max="100" step="5"><output></output></span></label>
+            <label class="setting-row" for="volume-engine"><span data-text="settings.volume.engine"></span> <span class="volume"><input type="range" id="volume-engine" min="0" max="100" step="5"><output></output></span></label>
+            <label class="setting-row" for="camera-effects"><span data-text="settings.transitions"></span> <input type="checkbox" id="camera-effects" checked></label>
+            <div class="menu-footer"><button type="submit" class="primary" data-text="settings.apply"></button></div>
+          </form>
+        </section>
+        <section data-page="controls" hidden>
+          <header class="menu-heading"><button type="button" class="secondary menu-back" data-back data-text-aria-label="menu.back">←</button><h2 data-text="controls.title"></h2></header>
+          <!-- UI7: на сенсорном экране — кнопки, а не клавиши (какой список виден, решает mobile-panels.css). -->
+          <dl class="controls-list controls-touch">
+            <div><dt data-text="intro.hints.steer"></dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+            <div><dt data-text="intro.hints.throttle"></dt><dd><kbd>↑</kbd></dd></div>
+            <div><dt data-text="intro.hints.brake"></dt><dd><kbd>↓</kbd></dd></div>
+            <div><dt data-text="controls.map"></dt><dd data-text="controls.touch.map"></dd></div>
+            <div><dt data-text="controls.cycleTarget"></dt><dd data-text="controls.touch.cycleTarget"></dd></div>
+            <div><dt data-text="controls.interact"></dt><dd data-text="controls.touch.interact"></dd></div>
+          </dl>
+          <dl class="controls-list controls-keys">
+            <div><dt data-text="controls.steer"></dt><dd><kbd>WASD</kbd> <kbd>↑↓←→</kbd></dd></div>
+            <div><dt data-text="controls.interact"></dt><dd><kbd>E</kbd></dd></div>
+            <div><dt data-text="controls.map"></dt><dd><kbd>M</kbd></dd></div>
+            <div><dt data-text="controls.recover"></dt><dd><kbd>R</kbd></dd></div>
+            <div><dt data-text="menu.pause"></dt><dd><kbd>Esc</kbd></dd></div>
+            <div><dt data-text="controls.fire"></dt><dd><kbd>F</kbd> <kbd data-text="key.mouseLeft"></kbd></dd></div>
+            <div><dt data-text="controls.cycleTarget"></dt><dd><kbd>Q</kbd> <kbd>.</kbd> <kbd data-text="key.mouseRight"></kbd></dd></div>
+          </dl>
+          <p class="menu-note" data-text="menu.credits"></p>
+        </section>
+        <section data-page="restart" hidden>
+          <header class="menu-heading"><h2 data-text="restart.title"></h2></header>
+          <p class="menu-note" data-text="restart.note"></p>
+          <div class="menu-footer"><button type="button" class="primary" data-back data-text="restart.cancel"></button><button type="button" class="secondary" id="confirm-restart" data-text="restart.confirm"></button></div>
+        </section>
+        <section data-page="map" hidden>
+          <header class="menu-heading"><button type="button" class="secondary menu-back" data-back data-text-aria-label="menu.back">←</button><h2 data-text="controls.map"></h2></header>
+          <div class="route-layout">
+            <figure class="route-map">
+              <canvas id="route-map" width="720" height="400" data-text-aria-label="map.canvas"></canvas>
+              <figcaption><span class="legend-taxi" data-text="map.legend.taxi"></span><span data-text="map.legend.route"></span><span data-text="map.legend.closed"></span><span class="legend-story" id="legend-story" data-text="map.legend.story"></span></figcaption>
+            </figure>
+            <div class="route-options">
+              <div><span class="label" data-text="map.route.label"></span><h3 data-text="map.route.title"></h3><p id="route-summary"></p></div>
+              <div class="route-closed"><b data-text="map.closed.title"></b><p data-text="map.closed.note"></p></div>
+              <button type="button" class="primary" id="route-submit"></button>
+            </div>
+          </div>
+        </section>
+        <section data-page="journal" class="journal-page" id="journal" hidden>
+          <header class="menu-heading"><button type="button" class="secondary menu-back" data-back data-text-aria-label="menu.back">←</button><h2 data-text="journal.title"></h2></header>
+          <div class="panel-tabs journal-tabs" data-text-aria-label="journal.tabs" role="group">
+            <button type="button" data-tab="story" aria-pressed="true" data-text="journal.tab.story"></button>
+            <button type="button" data-tab="stats" aria-pressed="false" data-text="journal.tab.stats"></button>
+            <button type="button" data-tab="medals" aria-pressed="false" data-text="journal.tab.medals"></button>
+          </div>
+          <div class="journal-body" tabindex="0"></div>
+        </section>
+        <section data-page="result" class="result-page" hidden>
+          <header class="menu-heading result-heading"><div><p class="label" id="result-location"></p><h2 data-text="result.title"></h2></div></header>
+          <div class="result-body">
+            <div class="result-story" id="result-story" hidden><img id="result-story-portrait" alt=""><div><header><strong id="result-story-name"></strong><span id="result-story-title"></span></header><p id="result-story-text"></p></div></div>
+            <ol class="result-lines" data-text-aria-label="result.lines"></ol>
+            <div class="result-total"><span data-text="result.total"></span><b class="result-fare" id="result-fare" aria-live="off"></b></div>
+            <dl class="result-stats" data-text-aria-label="result.stats"></dl>
+            <p class="result-next" id="result-next" hidden><b data-text="campaign.next"></b><span id="result-next-text"></span></p>
+            <div class="story-next" id="result-story-next" hidden></div>
+            <p class="menu-note result-note" id="result-note"></p>
+            <p class="menu-note result-ad" id="result-ad-status" role="status" hidden></p>
+          </div>
+          <div class="menu-actions"><button type="button" class="secondary ad-button" id="result-double" data-text-title="result.double.title" data-text-aria-label="result.double.title" data-text="result.double"></button><button type="button" class="primary" id="result-hub" data-text="result.hub"></button><button type="button" class="secondary" id="result-stay" data-text="result.stay"></button></div>
+        </section>
+        <section data-page="ending" class="ending-page" id="ending" hidden>
+          <header class="menu-heading ending-heading"><div><p class="label" data-text="campaign.ending.label"></p><h2 data-text="campaign.ending.title"></h2></div></header>
+          <div class="ending-body">
+            <p class="ending-text"></p>
+            <dl class="ending-ride"></dl>
+            <dl class="ending-stats"></dl>
+            <section class="ending-credits">
+              <h3 data-text="campaign.ending.cast"></h3>
+              <ul class="ending-cast"></ul>
+              <p class="ending-title"><strong lang="en" data-text="app.title"></strong><span class="ending-driver"></span></p>
+            </section>
+          </div>
+          <div class="menu-actions"><button type="button" class="primary" id="ending-continue" data-text="campaign.ending.continue"></button></div>
+        </section>
+      </dialog>
+      <!-- PT8: выезд с пробитым баком (ui/tank-warning). -->
+      <dialog id="tank-warning" class="menu-dialog tank-warning" role="alertdialog" aria-labelledby="tank-title" aria-describedby="tank-text">
+        <header class="menu-heading"><h2 id="tank-title" data-text="tank.title"></h2></header>
+        <p class="menu-note" id="tank-text" data-text="tank.text"></p>
+        <div class="menu-footer"><button type="button" class="primary" id="tank-repair" data-text="tank.repair"></button><button type="button" class="secondary" id="tank-leave" data-text="tank.leave"></button></div>
+      </dialog>
+      <!-- GL1: браузер забрал контекст WebGL (ui/lost). -->
+      <dialog id="lost-screen" class="menu-dialog lost-screen" role="alertdialog" aria-labelledby="lost-title" aria-describedby="lost-text">
+        <header class="menu-heading"><h2 id="lost-title" data-text="lost.title"></h2></header>
+        <p class="menu-note" id="lost-text" data-text="lost.text"></p>
+        <div class="menu-footer"><button type="button" class="primary" data-text="loading.retry"></button></div>
+      </dialog>
+      <div id="loading" class="loading" role="status">
+        <span class="checkers" aria-hidden="true"></span>
+        <strong lang="en" data-text="app.title"></strong>
+        <span id="loading-text" data-text="loading.start"></span>
+        <span class="loading-bar" id="loading-bar" aria-hidden="true"></span>
+        <button type="button" class="primary" id="retry-loading" hidden data-text="loading.retry"></button>
+      </div>
+      <p class="stream-status" id="stream-status" role="status" hidden><span class="checkers" aria-hidden="true"></span><span id="stream-status-text"></span></p>
+    </main>
+  </body>
+</html>
